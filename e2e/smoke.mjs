@@ -1,0 +1,232 @@
+// Prueba de humo de la guía del máster con el backend y el frontend de verdad.
+// Abre tres navegadores (máster en móvil, TV y un jugador), recorre la guía y comprueba por la API que pasa lo que debe.
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+
+const WEB = process.env.WEB_URL ?? "http://localhost:4173";
+const API = process.env.API_URL ?? "http://localhost:8090";
+const OUT = new URL("./out/", import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+
+const results = [];
+const pageErrors = [];
+let shot = 0;
+
+async function step(name, fn) {
+  try {
+    await fn();
+    results.push(["OK", name]);
+    console.log(`OK    ${name}`);
+  } catch (e) {
+    results.push(["FALLO", name, String(e?.message ?? e).split("\n")[0]]);
+    console.log(`FALLO ${name}\n      ${String(e?.message ?? e).split("\n").slice(0, 3).join("\n      ")}`);
+  }
+}
+
+async function snap(page, name) {
+  shot += 1;
+  await page.screenshot({ path: `${OUT}${String(shot).padStart(2, "0")}-${name}.png`, fullPage: false });
+}
+
+async function api(token, method, path, body) {
+  const res = await fetch(API + path, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);
+  return res.status === 204 ? null : res.json();
+}
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
+
+async function login(browser, code, viewport, label) {
+  const ctx = await browser.newContext({ viewport, locale: "es-ES" });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => pageErrors.push(`[${label}] ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") console.log(`      consola ${label}: ${m.text().slice(0, 200)}`);
+  });
+  await page.goto(WEB + "/");
+  await page.getByPlaceholder("XXX-0000").fill(code);
+  await page.getByRole("button", { name: "CONECTAR" }).click();
+  await page.waitForURL((u) => u.pathname !== "/", { timeout: 15000 });
+  const token = await page.evaluate(() => JSON.parse(localStorage.getItem("eclipse.session") ?? "{}").token);
+  return { ctx, page, token };
+}
+
+const browser = await chromium.launch();
+const master = await login(browser, "ECLIPSE-MASTER", { width: 412, height: 915 }, "máster");
+const tv = await login(browser, "PANTALLA-MESA", { width: 1280, height: 720 }, "tv");
+const david = await login(browser, "ING-7731", { width: 412, height: 915 }, "jugador");
+const m = master.page;
+
+const overview = () => api(master.token, "GET", "/api/master/overview");
+const davidId = (await overview()).players.find((p) => p.player.name === "David").player.id;
+const davidMessages = () => api(david.token, "GET", "/api/player/messages");
+const openGuide = async () => {
+  await m.locator("button:visible", { hasText: "GUÍA" }).first().click();
+  await m.getByText("GUÍA DEL MÁSTER").waitFor({ timeout: 10000 });
+};
+const composer = () => m.locator("div", { has: m.locator("textarea") }).last();
+const card = (title) => m.locator("div.rounded.border", { has: m.locator("button", { hasText: title }) }).last();
+
+await step("Abrir la guía desde el panel", async () => {
+  await openGuide();
+  await m.getByText("ACTO 1 · DESPERTAR").waitFor();
+  await snap(m, "guia-acto1");
+});
+
+await step("El temporizador del acto corre", async () => {
+  await m.getByRole("button", { name: "EMPEZAR ACTO", exact: true }).click();
+  await m.waitForTimeout(2500);
+  const txt = await m.locator(".font-mono.text-3xl").first().innerText();
+  assert(/^00:0[1-9]/.test(txt.trim()), `marca ${txt}`);
+  await m.getByRole("button", { name: "PAUSAR ACTO", exact: true }).click();
+});
+
+await step("La hora de sesión arranca en el servidor", async () => {
+  await m.getByRole("button", { name: "EMPEZAR SESIÓN", exact: true }).click();
+  await m.waitForTimeout(1000);
+  const b = await api(tv.token, "GET", "/api/display/bootstrap");
+  assert(b.state?.clock?.runningSince, `reloj ${JSON.stringify(b.state?.clock)}`);
+});
+
+await step("Primer paso del portador: 5 %, biometría falsa y PRV-P1", async () => {
+  const sel = m.locator("select", { has: m.locator("option", { hasText: "ELIGE AL PORTADOR" }) });
+  await sel.selectOption({ label: "David · Álex Arrieta" });
+  await m.locator("button", { hasText: "SUBIR A 5 %" }).click();
+  await m.waitForTimeout(1500);
+  const st = (await overview()).players.find((p) => p.player.id === davidId).state;
+  assert(st.infection === 5, `gestación ${st.infection}`);
+  assert(st.fakeBiometrics === true, "sin biometría falsa");
+  const msgs = await davidMessages();
+  assert(msgs.some((x) => x.text.includes("Te duele la garganta")), "PRV-P1 no le ha llegado");
+  await m.getByText("SUBIR A 15 %").waitFor();
+  await snap(m, "portador");
+});
+
+await step("A1 pone el criosueño en la TV", async () => {
+  await card("El despertar").locator("button", { hasText: "TV: CRIOSUEÑO" }).click();
+  await m.waitForTimeout(1500);
+  const b = await api(tv.token, "GET", "/api/display/bootstrap");
+  assert(b.state.scene === "ZONE:criosueno", `escena ${b.state.scene}`);
+  const ok = await tv.page
+    .waitForFunction(() => [...document.images].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 15000 })
+    .then(() => true)
+    .catch(() => false);
+  assert(ok, "la TV no pinta la imagen");
+  await tv.page.waitForTimeout(800);
+  await snap(tv.page, "tv-criosueno");
+});
+
+await step("MTZ-1.01 desde la escena llega a todos", async () => {
+  await card("El despertar").locator("button", { hasText: "MTZ-1.01" }).click();
+  await m.getByText("LÉELA EN VOZ ALTA").waitFor();
+  await snap(m, "compositor-mtz101");
+  await composer().getByRole("button", { name: "MANDAR A TODOS", exact: true }).click();
+  await m.getByText("ENVIADO A TODOS").waitFor({ timeout: 8000 });
+  const msgs = await davidMessages();
+  assert(msgs.some((x) => x.text.includes("fin del criosueño") && x.senderLabel === "MATRIZ"), "MTZ-1.01 no ha llegado");
+});
+
+await step("A2 desbloquea DOC-02 y activa EVALUAR_EREBUS", async () => {
+  await m.locator("button", { hasText: "La señal" }).first().click();
+  const c = card("La señal");
+  await c.locator("button", { hasText: "DESBLOQUEAR DOC-02" }).click();
+  await c.locator("button", { hasText: "ACTIVAR OBJETIVOS" }).click();
+  await m.waitForTimeout(1500);
+  const o = await overview();
+  assert(o.files.find((f) => f.code === "DOC-02")?.status === "UNLOCKED", "DOC-02 sigue oculto");
+  assert(o.missions.find((x) => x.code === "EVALUAR_EREBUS")?.status === "ACTIVE", "EVALUAR_EREBUS no está activa");
+  await c.getByText("✓ DOC-02").waitFor();
+});
+
+await step("Asignar un objeto de NEXUS-7 a David", async () => {
+  const c = card("Bahía 2 y NEXUS-7");
+  const sel = c.locator('select[aria-label^="Asignar"]').first();
+  const label = await sel.getAttribute("aria-label");
+  const name = label.replace(/^Asignar /, "").replace(/ a…$/, "");
+  await sel.selectOption({ label: "David" });
+  await m.waitForTimeout(1500);
+  const o = await overview();
+  assert(o.items.some((i) => i.playerId === davidId && i.name === name), `${name} no está en su inventario`);
+  await c.getByText("LO TIENE: DAVID").first().waitFor();
+  await c.scrollIntoViewIfNeeded();
+  await snap(m, "objetos-nexus7");
+});
+
+await step("Al marcar A1, la guía propone A2", async () => {
+  await card("El despertar").getByRole("button", { name: "ESCENA HECHA" }).click();
+  await m.getByText("A2 · La señal.").first().waitFor();
+});
+
+const setGuide = async (patch) => {
+  await m.evaluate((p) => {
+    const s = JSON.parse(localStorage.getItem("eclipse.guia.v1") ?? "{}");
+    localStorage.setItem("eclipse.guia.v1", JSON.stringify({ ...s, ...p }));
+  }, patch);
+  await m.reload();
+  await openGuide();
+};
+
+await step("Minuto 21: avisa del acelerador del minuto 20", async () => {
+  await setGuide({ accumMs: 21 * 60000, runningSince: null });
+  await m.getByText("ACELERADOR · MINUTO 20").waitFor();
+  await m.evaluate(() => window.scrollTo(0, 0));
+  await snap(m, "acelerador");
+});
+
+await step("Minuto 61: último recurso y 11 min de retraso", async () => {
+  await setGuide({ accumMs: 61 * 60000, runningSince: null });
+  await m.getByText("ÚLTIMO RECURSO", { exact: true }).waitFor();
+  await m.getByText("11 MIN", { exact: true }).waitFor();
+  await snap(m, "ultimo-recurso");
+});
+
+await step("Pasar al acto 2 conserva el retraso", async () => {
+  await m.getByRole("button", { name: "SIGUIENTE ACTO →" }).click();
+  await m.getByText("ACTO 2 · CUARENTENA").waitFor();
+  await m.getByText("11 MIN", { exact: true }).waitFor();
+  await m.getByText("+5 % de gestación extra para el portador").waitFor();
+  await m.getByText("SUBIR A 20 %").waitFor(); // paso de 15 % + 5 % por retraso
+});
+
+await step("MTZ-2.02 rellena el apellido", async () => {
+  await card("La esclusa").locator("button", { hasText: "MTZ-2.02" }).click();
+  const sel = m.locator("label", { hasText: "APELLIDO DE" }).locator("select");
+  await sel.selectOption({ label: "Álex Arrieta" });
+  const text = await m.locator("textarea").inputValue();
+  assert(text.startsWith("Arrieta, suelte la palanca"), `texto: ${text}`);
+  await snap(m, "compositor-apellido");
+  await m.getByRole("button", { name: "Cerrar" }).last().click();
+});
+
+await step("Un MEM sin destinatario no se puede mandar a todos", async () => {
+  await m.getByRole("button", { name: "MEM", exact: true }).click();
+  await m.locator("li button", { hasText: "MEM-" }).first().click();
+  const send = composer().getByRole("button", { name: /ELIGE A QUIÉN|MANDAR/ });
+  const label = await send.innerText();
+  if (label.includes("ELIGE")) assert(await send.isDisabled(), "el botón debería estar desactivado");
+  await m.getByRole("button", { name: "Cerrar" }).last().click();
+});
+
+await step("El terminal del jugador sigue en pie", async () => {
+  await david.page.reload();
+  await david.page.waitForTimeout(2500);
+  await snap(david.page, "jugador");
+});
+
+await browser.close();
+
+console.log("\n==== RESUMEN ====");
+for (const r of results) console.log(r.join(" · "));
+if (pageErrors.length) {
+  console.log("\nErrores de JavaScript en las páginas:");
+  pageErrors.forEach((e) => console.log("  " + e));
+}
+const failed = results.filter((r) => r[0] === "FALLO").length + pageErrors.length;
+console.log(`\n${results.length - results.filter((r) => r[0] === "FALLO").length}/${results.length} pasos bien, ${pageErrors.length} errores de JS`);
+process.exit(failed ? 1 : 0);
