@@ -1,0 +1,62 @@
+# Pruebas de la rama escenarios-mesa: tests del backend y build del frontend.
+# Rama aparte para no meter este archivo en el PR.
+name: Pruebas
+on:
+  push:
+    branches: [ci-pruebas]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Tests
+        run: chmod +x mvnw && ./mvnw -B -ntp test 2>&1 | tee ../mvn.log; exit ${PIPESTATUS[0]}
+      - name: Fallos como anotaciones
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          n = 0
+          for f in sorted(glob.glob("target/surefire-reports/TEST-*.xml")):
+              for tc in ET.parse(f).getroot().iter("testcase"):
+                  for kind in ("failure", "error"):
+                      e = tc.find(kind)
+                      if e is not None and n < 10:
+                          msg = (e.get("message") or e.text or "")[:600].replace("\n", " %0A")
+                          print(f"::error title={tc.get('classname','').split('.')[-1]}.{tc.get('name')}::{msg}")
+                          n += 1
+          if n == 0:
+              lines = [l for l in open("../mvn.log", errors="replace") if "[ERROR]" in l][:10]
+              for l in lines:
+                  print("::error title=maven::" + l.strip()[:600])
+          PY
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Build
+        run: npm run build 2>&1 | tee ../build.log; exit ${PIPESTATUS[0]}
+      - name: Fallos como anotaciones
+        if: failure()
+        run: grep -E "error|Error" ../build.log | head -10 | sed 's/^/::error title=build::/'
