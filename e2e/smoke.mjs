@@ -70,7 +70,7 @@ const openGuide = async () => {
   await m.locator("button:visible", { hasText: "GUÍA" }).first().click();
   await m.getByText("GUÍA DEL MÁSTER").waitFor({ timeout: 10000 });
 };
-const composer = () => m.locator("div", { has: m.locator("textarea") }).last();
+const composer = () => m.locator("div.safe-bottom", { has: m.locator("textarea") }).last();
 const card = (title) => m.locator("div.rounded.border", { has: m.locator("button", { hasText: title }) }).last();
 
 await step("Abrir la guía desde el panel", async () => {
@@ -198,14 +198,14 @@ await step("MTZ-2.02 rellena el apellido", async () => {
   await card("La esclusa").locator("button", { hasText: "MTZ-2.02" }).click();
   const sel = m.locator("label", { hasText: "APELLIDO DE" }).locator("select");
   await sel.selectOption({ label: "Álex Arrieta" });
-  const text = await m.locator("textarea").inputValue();
+  const text = await composer().locator("textarea").inputValue();
   assert(text.startsWith("Arrieta, suelte la palanca"), `texto: ${text}`);
   await snap(m, "compositor-apellido");
   await m.getByRole("button", { name: "Cerrar" }).last().click();
 });
 
 await step("Un MEM sin destinatario no se puede mandar a todos", async () => {
-  await m.getByRole("button", { name: "MEM", exact: true }).click();
+  await m.locator("button", { hasText: /^MEM$/ }).click();
   await m.locator("li button", { hasText: "MEM-" }).first().click();
   const send = composer().getByRole("button", { name: /ELIGE A QUIÉN|MANDAR/ });
   const label = await send.innerText();
