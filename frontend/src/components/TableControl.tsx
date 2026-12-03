@@ -9,8 +9,12 @@ import {
   resizeFog,
   sceneAspect,
   TOKEN_PALETTE,
+  TOKEN_SCALE_MAX,
+  TOKEN_SCALE_MIN,
+  tokenFraction,
 } from "../lib/display";
 import { isVideoType, prepareMedia, useMapImage } from "../lib/mapImages";
+import { masterNote } from "../lib/quickref";
 import { canPickScreens, listScreens, openTvWindow, type ScreenInfo } from "../lib/screens";
 import type {
   DisplayFog,
@@ -173,7 +177,8 @@ export default function TableControl({
     const id = `npc-${Date.now().toString(36)}`;
     patchScene((s) => ({
       ...s,
-      tokens: [...s.tokens, { id, label: label.slice(0, 24), color: newToken.color, x: 0.5, y: 0.5, visible: true, playerId: null }],
+      // empieza fuera de escena, como las de los jugadores: se mete con un toque cuando aparece
+      tokens: [...s.tokens, { id, label: label.slice(0, 24), color: newToken.color, x: 0.5, y: 0.5, visible: false, playerId: null }],
     }));
     setNewToken((t) => ({ ...t, label: "" }));
     setSelected(id);
@@ -329,6 +334,7 @@ export default function TableControl({
             onMoveToken={moveToken}
             onBenchToken={benchToken}
             onFogChange={setFog}
+            tokenFraction={tokenFraction(sceneKey, scene)}
           />
           {scene && scene.tokens.length > 0 && (
             <OffstageStrip
@@ -424,6 +430,7 @@ export default function TableControl({
 
           {/* fichas */}
           <Section title="FICHAS">
+            <TokenScaleControl scale={scene.tokenScale ?? 1} onChange={(v) => patchScene((s) => ({ ...s, tokenScale: v === 1 ? null : v }))} />
             <ul className="space-y-1.5">
               {scene.tokens.map((t) => (
                 <li
@@ -767,6 +774,34 @@ function TvLauncher({
 
 /** Objeto de un escenario con su menú «Asignar a…». Debajo, quién lo tiene ya (por nombre). */
 /** Franja debajo de la escena con las fichas que no están en ella (jugadores que se han ido, PNJ que aún no salen). */
+/** Tamaño de las fichas en la escena en pantalla: de serie va a la escala del mapa; aquí se corrige si hace falta. */
+function TokenScaleControl({ scale, onChange }: { scale: number; onChange: (v: number) => void }) {
+  const step = (d: number) => {
+    const v = Math.round(Math.min(TOKEN_SCALE_MAX, Math.max(TOKEN_SCALE_MIN, scale + d)) * 100) / 100;
+    onChange(v);
+  };
+  const btn = "flex h-9 w-9 items-center justify-center rounded border border-term-line text-term-green disabled:opacity-40";
+  return (
+    <div className="mb-2 flex items-center gap-2">
+      <span className="text-[10px] tracking-widest text-term-dim">TAMAÑO</span>
+      <button type="button" aria-label="Fichas más pequeñas" disabled={scale <= TOKEN_SCALE_MIN} onClick={() => step(-0.15)} className={btn}>
+        <span className="text-base leading-none">−</span>
+      </button>
+      <span className="w-12 text-center font-mono text-sm" data-testid="token-scale">
+        {Math.round(scale * 100)} %
+      </span>
+      <button type="button" aria-label="Fichas más grandes" disabled={scale >= TOKEN_SCALE_MAX} onClick={() => step(0.15)} className={btn}>
+        <span className="text-base leading-none">+</span>
+      </button>
+      {scale !== 1 && (
+        <button type="button" onClick={() => onChange(1)} className="rounded border border-term-line px-2 py-1.5 text-term-dim">
+          <span className="text-[9px] tracking-widest">A ESCALA DEL MAPA</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 function OffstageStrip({
   tokens,
   selected,
@@ -798,22 +833,32 @@ function OffstageStrip({
         {offstage.length === 0 ? (
           <span className="text-[10px] text-term-dim/70">Arrastra aquí una ficha para sacarla de escena.</span>
         ) : (
-          offstage.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onReturn(t.id)}
-              aria-label={`Volver a escena: ${t.label}`}
-              className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px]"
-              style={{ borderColor: t.color, color: t.color, background: `${t.color}1f` }}
-            >
-              <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: t.color }} />
-              {t.label}
-            </button>
-          ))
+          <>
+            {offstage.map((t) => (
+              <OffstageChip key={t.id} token={t} onReturn={onReturn} />
+            ))}
+            {offstage.length === tokens.length && (
+              <span className="w-full text-[10px] text-term-dim/70">Toca una ficha para meterla en escena.</span>
+            )}
+          </>
         )}
       </div>
     </div>
+  );
+}
+
+function OffstageChip({ token: t, onReturn }: { token: DisplayToken; onReturn: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onReturn(t.id)}
+      aria-label={`Volver a escena: ${t.label}`}
+      className="flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px]"
+      style={{ borderColor: t.color, color: t.color, background: `${t.color}1f` }}
+    >
+      <span className="h-3 w-3 rounded-full border-2" style={{ borderColor: t.color }} />
+      {t.label}
+    </button>
   );
 }
 
@@ -829,6 +874,7 @@ export function ZoneItemRow({
   onAssign: (input: ItemInput) => void;
 }) {
   const holders = players.filter((p) => items.some((i) => i.playerId === p.id && i.name === item.name));
+  const note = masterNote(item.code);
   return (
     <li className="rounded border border-term-line/70 px-2 py-2">
       <div className="flex items-start justify-between gap-2">
@@ -839,6 +885,12 @@ export function ZoneItemRow({
             {item.quantity > 1 && <span className="text-term-dim"> ×{item.quantity}</span>}
           </div>
           {item.description && <div className="mt-0.5 text-[11px] leading-snug text-term-green/75">{item.description}</div>}
+          {note && (
+            <div className="mt-0.5 text-[11px] leading-snug text-term-amber/90">
+              <span className="text-[9px] tracking-widest">SOLO MÁSTER · </span>
+              {note}
+            </div>
+          )}
           {holders.length > 0 && (
             <div className="mt-1 text-[9px] tracking-widest text-term-amber">LO TIENE: {holders.map((p) => crewLabel(p).toUpperCase()).join(", ")}</div>
           )}

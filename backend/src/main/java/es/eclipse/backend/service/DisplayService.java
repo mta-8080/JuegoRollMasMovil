@@ -50,6 +50,9 @@ public class DisplayService {
     private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
     private static final int MAX_SCENES = 60;
     private static final int MAX_TOKENS = 40;
+    /** Tamaño de las fichas de una escena respecto al de serie: de la mitad a dos veces y media. */
+    private static final double MIN_TOKEN_SCALE = 0.5;
+    private static final double MAX_TOKEN_SCALE = 2.5;
 
     private final DisplayStateRepository states;
     private final MapImageRepository maps;
@@ -208,7 +211,7 @@ public class DisplayService {
 
     // ---------------------------------------------------------------- estado por defecto
 
-    /** Plano de la estación con las fichas de los jugadores junto al hangar, sin niebla ni efectos. */
+    /** Plano de la estación con las fichas de los jugadores fuera de escena (el máster las saca), sin niebla ni efectos. */
     DisplayState defaultState(UUID sessionId) {
         List<Player> crew = players.findBySessionIdAndRoleOrderByCreatedAtAsc(sessionId, Role.PLAYER);
         List<Token> tokens = new ArrayList<>();
@@ -216,14 +219,14 @@ public class DisplayService {
             tokens.add(playerToken(crew.get(i), i));
         }
         Map<String, SceneState> scenes = new LinkedHashMap<>();
-        scenes.put("STATION", new SceneState(tokens, new Fog(false, 12, 12, "0".repeat(144))));
+        scenes.put("STATION", new SceneState(tokens, new Fog(false, 12, 12, "0".repeat(144)), null));
         return new DisplayState("server", "STATION", scenes, new Overlay("NONE", null, null), false, true,
                 ZoneService.NORMAL, SessionClock.STOPPED);
     }
 
     static Token playerToken(Player p, int index) {
         return new Token("p-" + p.getId(), p.getName(), colorFor(p.getCharacterCode()),
-                0.05 + index * 0.065, 0.64, true, p.getId().toString());
+                0.05 + index * 0.065, 0.64, false, p.getId().toString());
     }
 
     static String colorFor(String characterCode) {
@@ -319,7 +322,10 @@ public class DisplayService {
         for (int i = 0; i < cols * rows; i++) {
             revealed.append(i < raw.length() && raw.charAt(i) == '1' ? '1' : '0');
         }
-        return new SceneState(tokens, new Fog(f != null && f.enabled(), cols, rows, revealed.toString()));
+        Double scale = scene == null || scene.tokenScale() == null || scene.tokenScale().isNaN()
+                ? null
+                : Math.max(MIN_TOKEN_SCALE, Math.min(MAX_TOKEN_SCALE, scene.tokenScale()));
+        return new SceneState(tokens, new Fog(f != null && f.enabled(), cols, rows, revealed.toString()), scale);
     }
 
     private static double clamp01(double v) {

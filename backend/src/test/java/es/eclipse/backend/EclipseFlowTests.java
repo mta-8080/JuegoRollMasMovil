@@ -372,7 +372,7 @@ class EclipseFlowTests {
         String scene = "MAP:" + mapId;
         String state = "{\"rev\":\"t1\",\"scene\":\"" + scene + "\",\"scenes\":{\"" + scene + "\":{\"tokens\":["
                 + "{\"id\":\"npc-1\",\"label\":\"Infectado\",\"color\":\"rojo\",\"x\":5,\"y\":-1,\"visible\":true}],"
-                + "\"fog\":{\"enabled\":true,\"cols\":4,\"rows\":2,\"revealed\":\"1x\"}},\"MAP:999999\":{\"tokens\":[]}},"
+                + "\"fog\":{\"enabled\":true,\"cols\":4,\"rows\":2,\"revealed\":\"1x\"},\"tokenScale\":9},\"MAP:999999\":{\"tokens\":[]}},"
                 + "\"overlay\":{\"type\":\"ALERT\",\"title\":\"ALERTA\",\"text\":\"Brecha en el sector 17\"},"
                 + "\"glitch\":true,\"showCountdown\":true}";
         Resp saved = call("PUT", "/api/master/display", master.token(), state);
@@ -380,6 +380,7 @@ class EclipseFlowTests {
         assertTrue(saved.body().contains("\"x\":1.0,\"y\":0.0"), saved.body());
         assertTrue(saved.body().contains("\"color\":\"#ff4d4d\""), saved.body());
         assertTrue(saved.body().contains("\"revealed\":\"10000000\""), saved.body());
+        assertTrue(saved.body().contains("\"tokenScale\":2.5"), "el tamaño de las fichas se acota: " + saved.body());
         assertFalse(saved.body().contains("MAP:999999"), "las escenas de mapas inexistentes se descartan");
 
         String pushed = tvInbox.poll(5, TimeUnit.SECONDS);

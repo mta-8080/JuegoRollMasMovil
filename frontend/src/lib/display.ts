@@ -72,13 +72,30 @@ export function playerToken(p: PlayerSummary, index: number): DisplayToken {
     color: PLAYER_COLORS[p.characterCode ?? ""] ?? "#e0e0e0",
     x: 0.05 + index * 0.065,
     y: 0.64,
-    visible: true,
+    // empieza fuera de escena: el máster la mete cuando el personaje entra
+    visible: false,
     playerId: p.id,
   };
 }
 
 /**
- * Garantiza que la escena existe y que tiene la ficha de cada jugador (las nuevas aparecen abajo a la izquierda).
+ * Tamaño de serie de las fichas, en fracción del ancho de la escena: una persona vista desde arriba (unos 0,65 m) a la
+ * escala de cada escenario. Casi todos llevan una barra de 1 m de unos 100 px en 1920 de ancho; la lanzadera está más
+ * cerca (1 m = 160 px), la ruta del planetoide va a 50 m y en el conducto 4 caben justas.
+ */
+export const TOKEN_BASE = 0.034;
+const ZONE_TOKEN: Record<string, number> = { p_lanzadera: 0.05, p_ruta: 0.022, conducto4: 0.026 };
+export const TOKEN_SCALE_MIN = 0.5;
+export const TOKEN_SCALE_MAX = 2.5;
+
+export function tokenFraction(sceneKey: string, scene?: DisplayScene | null): number {
+  const zone = sceneKey.startsWith("ZONE:") ? sceneKey.slice(5) : null;
+  const base = sceneKey === "STATION" ? 0.03 : (zone && ZONE_TOKEN[zone]) || TOKEN_BASE;
+  return base * (scene?.tokenScale ?? 1);
+}
+
+/**
+ * Garantiza que la escena existe y que tiene la ficha de cada jugador. Las fichas nuevas empiezan fuera de escena.
  * Un mapa nuevo empieza con la niebla activa y todo cubierto, para que no se vea nada que el máster no haya revelado.
  * El plano de la estación no: ya oculta los sectores desconocidos. Los escenarios tampoco: son la sala en la que
  * entran, y se ve entera (el máster puede activar la niebla). Al volver a un mapa se conserva lo revelado.

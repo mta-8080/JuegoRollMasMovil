@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { fogCellAt, initials, isRevealed, setCells, STATION_VIEWBOX } from "../lib/display";
+import { fogCellAt, initials, isRevealed, setCells, STATION_VIEWBOX, TOKEN_BASE } from "../lib/display";
 import type { DisplayFog, DisplayScene, DisplayToken, Sector } from "../lib/types";
 import StationMap from "./StationMap";
 
@@ -31,6 +31,8 @@ interface Props {
   onFogChange?: (fog: DisplayFog, final: boolean) => void;
   /** capa encima de la escena (por ejemplo, la hora junto al REC de los escenarios), según el tamaño pintado */
   hud?: (size: { w: number; h: number }) => ReactNode;
+  /** diámetro de las fichas en la TV, en fracción del ancho de la escena (ver tokenFraction) */
+  tokenFraction?: number;
 }
 
 type Drag =
@@ -69,6 +71,7 @@ export default function SceneView({
   onBenchToken,
   onFogChange,
   hud,
+  tokenFraction = TOKEN_BASE,
 }: Props) {
   const outerRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -102,7 +105,8 @@ export default function SceneView({
   const tokens = scene?.tokens ?? [];
   const fog = scene?.fog;
   const fogOn = !!fog?.enabled;
-  const tokenSize = variant === "tv" ? Math.max(30, size.w * 0.042) : Math.max(22, size.w * 0.058);
+  // en el móvil del máster, algo más grandes y nunca menos de 22 px, para poder cogerlas con el dedo
+  const tokenSize = variant === "tv" ? Math.max(16, size.w * tokenFraction) : Math.max(22, size.w * tokenFraction * 1.3);
 
   const tokenVisibleOnTv = (t: DisplayToken) => {
     if (!t.visible) return false;

@@ -282,6 +282,8 @@ export interface DisplayFog {
 export interface DisplayScene {
   tokens: DisplayToken[];
   fog: DisplayFog;
+  /** tamaño de las fichas respecto al de serie del mapa (1 = el de serie); sin valor, el de serie */
+  tokenScale?: number | null;
 }
 
 export interface DisplayOverlay {

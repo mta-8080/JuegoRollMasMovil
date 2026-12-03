@@ -50,6 +50,12 @@ class GameResetEndpointTests {
         String me = call("GET", "/api/player/me", david, null).body();
         assertTrue(me.contains("\"code\":\"PUENTE\",\"name\":\"Puente\",\"status\":\"OPEN\""), me);
         assertTrue(me.contains("\"code\":\"CONDUCTO4\",\"name\":null"), me);
+
+        // la mesa vuelve al plano con las fichas de los jugadores fuera de escena: el máster las saca cuando entran
+        String board = call("GET", "/api/display/bootstrap", master, null).body();
+        assertTrue(board.contains("\"scene\":\"STATION\""), board);
+        assertTrue(board.contains("\"playerId\":"), board);
+        assertFalse(board.contains("\"visible\":true"), "ninguna ficha empieza en escena: " + board);
     }
 
     @Test

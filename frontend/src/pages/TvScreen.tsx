@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import SceneView from "../components/SceneView";
 import { api, ApiError } from "../lib/api";
 import { clearSession, loadSession } from "../lib/auth";
-import { mapIdOf, sceneAspect } from "../lib/display";
+import { mapIdOf, sceneAspect, tokenFraction } from "../lib/display";
 import { useKeepAlive } from "../lib/keepAlive";
 import { isVideoType, useMapImage } from "../lib/mapImages";
 import { clockElapsedMs, formatClock, useNow, useZoneImage, zoneIdOf } from "../lib/zones";
@@ -141,6 +141,7 @@ export default function TvScreen() {
             isVideo={isVideo}
             sectors={boot.sectors}
             variant="tv"
+            tokenFraction={tokenFraction(sceneKey, state?.scenes[sceneKey])}
             hud={zoneId ? (size) => <ZoneClock clock={state?.clock} offsetMs={clockOffset} size={size} /> : undefined}
           />
         </div>

@@ -38,7 +38,10 @@ public final class DisplayDtos {
     public record ZoneItemDto(String code, String name, String description, int quantity, boolean usable,
                               boolean consumable) {}
 
-    public record SceneState(List<Token> tokens, Fog fog) {}
+    /**
+     * @param tokenScale tamaño de las fichas en esta escena respecto al de serie (1 = normal); nulo, el de serie
+     */
+    public record SceneState(List<Token> tokens, Fog fog, Double tokenScale) {}
 
     /** {@code playerId} enlaza la ficha con un jugador; nulo para PNJ, infectados, objetos... */
     public record Token(String id, String label, String color, double x, double y, boolean visible, String playerId) {}
