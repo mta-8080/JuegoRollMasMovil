@@ -102,7 +102,7 @@ await step("La hora de sesión arranca en el servidor", async () => {
 
 await step("Primer paso del portador: 5 %, biometría falsa y PRV-P1", async () => {
   const sel = m.locator("select", { has: m.locator("option", { hasText: "ELIGE AL PORTADOR" }) });
-  await sel.selectOption({ label: "David · Álex Arrieta" });
+  await sel.selectOption({ label: "Álex Arrieta (David)" });
   await m.locator("button", { hasText: "SUBIR A 5 %" }).click();
   await m.waitForTimeout(1500);
   const st = (await overview()).players.find((p) => p.player.id === davidId).state;
@@ -155,11 +155,11 @@ await step("Asignar un objeto de NEXUS-7 a David", async () => {
   const sel = c.locator('select[aria-label^="Asignar"]').first();
   const label = await sel.getAttribute("aria-label");
   const name = label.replace(/^Asignar /, "").replace(/ a…$/, "");
-  await sel.selectOption({ label: "David" });
+  await sel.selectOption({ label: "Álex Arrieta (David)" });
   await m.waitForTimeout(1500);
   const o = await overview();
   assert(o.items.some((i) => i.playerId === davidId && i.name === name), `${name} no está en su inventario`);
-  await c.getByText("LO TIENE: DAVID").first().waitFor();
+  await c.getByText("LO TIENE: ÁLEX ARRIETA (DAVID)").first().waitFor();
   await c.scrollIntoViewIfNeeded();
   await snap(m, "objetos-nexus7");
 });
@@ -203,7 +203,7 @@ await step("Pasar al acto 2 conserva el retraso", async () => {
 await step("MTZ-2.02 rellena el apellido", async () => {
   await card("La esclusa").locator("button", { hasText: "MTZ-2.02" }).click();
   const sel = m.locator("label", { hasText: "APELLIDO DE" }).locator("select");
-  await sel.selectOption({ label: "Álex Arrieta" });
+  await sel.selectOption({ label: "Álex Arrieta (David)" });
   const area = composer().locator("textarea");
   const ok = await m
     .waitForFunction((el) => el.value.startsWith("Arrieta, suelte la palanca"), await area.elementHandle(), { timeout: 5000 })
@@ -281,9 +281,23 @@ await step("REINICIAR PARTIDA borra lo jugado y todos recargan", async () => {
   await m.getByText("ACTO 1 · DESPERTAR").waitFor();
 });
 
+await step("Cambiar el nombre del jugador: Álex Arrieta (Pablo)", async () => {
+  await m.getByRole("button", { name: "← PANEL" }).first().click();
+  await m.locator("button:visible", { hasText: "TRIPULACIÓN" }).first().click();
+  const cardEl = m.locator("section", { hasText: "Álex Arrieta" }).filter({ hasText: "CAMBIAR NOMBRE DEL JUGADOR" }).first();
+  await cardEl.getByRole("button", { name: "CAMBIAR NOMBRE DEL JUGADOR" }).click();
+  await cardEl.getByLabel("Nombre del jugador").fill("Pablo");
+  await cardEl.getByRole("button", { name: "GUARDAR" }).click();
+  await m.getByText("(Pablo)").first().waitFor();
+  const o = await overview();
+  assert(o.players.find((p) => p.player.id === davidId).player.name === "Pablo", "el servidor no guarda el nombre");
+  await snap(m, "tripulacion-nombre");
+});
+
 await step("El terminal del jugador sigue en pie", async () => {
   await david.page.reload();
   await david.page.waitForTimeout(2500);
+  await david.page.getByText("(Pablo)").first().waitFor();
   await snap(david.page, "jugador");
 });
 
