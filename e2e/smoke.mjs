@@ -249,6 +249,36 @@ await step("La comida: TV en negro, quitarlo y luz «después»", async () => {
   await snap(tv.page, "tv-cocina-despues");
 });
 
+await step("MESA: arrastrar una ficha fuera de escena y devolverla", async () => {
+  await m.getByRole("button", { name: "← PANEL" }).first().click();
+  await m.locator("button:visible", { hasText: "MESA" }).first().click();
+  await m.getByText("FUERA DE ESCENA · LA TV NO LAS VE").waitFor();
+  const before = (await api(tv.token, "GET", "/api/display/bootstrap")).state;
+  const tok = before.scenes[before.scene].tokens.find((t) => t.playerId === davidId);
+  assert(tok && tok.visible, "David no está en la escena");
+  const box = await m.locator("[data-role=scene]").first().boundingBox();
+  const sx = box.x + tok.x * box.width;
+  const sy = box.y + tok.y * box.height;
+  await m.mouse.move(sx, sy);
+  await m.mouse.down();
+  await m.mouse.move(sx, sy + 40, { steps: 4 });
+  await m.mouse.move(sx, box.y + box.height + 30, { steps: 6 });
+  await m.mouse.up();
+  await m.waitForTimeout(1500);
+  const after = (await api(tv.token, "GET", "/api/display/bootstrap")).state;
+  const t2 = after.scenes[after.scene].tokens.find((t) => t.playerId === davidId);
+  assert(t2.visible === false, "la ficha sigue en escena");
+  assert(Math.abs(t2.x - tok.x) < 0.01 && Math.abs(t2.y - tok.y) < 0.01, "no guarda la posición de antes");
+  await m.getByRole("button", { name: "Volver a escena: David" }).scrollIntoViewIfNeeded();
+  await snap(m, "fuera-de-escena");
+  await m.getByRole("button", { name: "Volver a escena: David" }).click();
+  await m.waitForTimeout(1500);
+  const back = (await api(tv.token, "GET", "/api/display/bootstrap")).state;
+  assert(back.scenes[back.scene].tokens.find((t) => t.playerId === davidId).visible === true, "no vuelve a escena");
+  await m.getByRole("button", { name: "← PANEL" }).first().click();
+  await openGuide();
+});
+
 await step("Reiniciar la guía la deja en el acto 1", async () => {
   const btn = m.locator("button", { hasText: "REINICIAR GUÍA" });
   await btn.scrollIntoViewIfNeeded();
