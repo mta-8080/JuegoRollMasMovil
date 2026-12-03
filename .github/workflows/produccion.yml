@@ -1,24 +1,29 @@
-# Diagnóstico (solo lectura): ramas e historial del repositorio de origen en busca del cambio de base de datos.
+# Repaso visual de producción con capturas (no manda mensajes ni cambia contenido).
 name: Produccion
 on:
   push:
     branches: [ci-produccion]
 jobs:
-  historial:
+  visual:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Ramas e historial
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Capturas
+        working-directory: e2e
         run: |
-          set +e
-          git clone -q https://github.com/DavidVivarMartinez/JuegoRollMasMovil up
-          cd up
-          echo "---- ramas remotas"
-          git for-each-ref --sort=-committerdate --format='%(committerdate:short) %(refname:short) | %(subject)' refs/remotes/origin
-          echo "---- commits desde el 1 de noviembre (todas las ramas)"
-          git log --all --since=2026-11-01 --format='%h %ad %an | %s' --date=short
-          echo "---- commits que tocan bases de datos, Netlify o Render (todas las ramas)"
-          git log --all --format='%h %ad %an | %s' --date=short -i -E --grep='neon|netlify|render|base de datos|database|postgres|supabase|datasource'
-          echo "---- archivos de configuración tocados en el historial"
-          git log --all --format='%h %ad | %s' --date=short -- netlify.toml render.yaml 'backend/src/main/resources/application*.yml' frontend/.env.example | head -20
-          echo "---- tags"
-          git tag -l
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+          node visual-prod.mjs || true
+      - name: Capturas a la rama ci-capturas-prod
+        if: always()
+        run: |
+          mkdir -p /tmp/cap && cp -r e2e/out/. /tmp/cap/ 2>/dev/null || true
+          cd /tmp/cap && git init -q && git checkout -q -b ci-capturas-prod
+          git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm "capturas ${GITHUB_SHA}" || true
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-capturas-prod
