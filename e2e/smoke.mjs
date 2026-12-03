@@ -252,6 +252,34 @@ await step("Reiniciar la guía la deja en el acto 1", async () => {
   assert((await sel.inputValue()) === "", "el portador sigue elegido");
 });
 
+await step("Pestaña NAVE con el plano del TX-41", async () => {
+  await m.locator("button:visible", { hasText: "NAVE" }).first().click();
+  await m.getByText("PLANO DEL TX-41").waitFor();
+  await m.getByText("Núcleo de MATRIZ").first().waitFor();
+  await snap(m, "plano-tx41");
+  await openGuide();
+});
+
+await step("REINICIAR PARTIDA borra lo jugado y todos recargan", async () => {
+  assert((await davidMessages()).length > 0, "antes del reinicio debería haber mensajes");
+  const btn = m.locator("button", { hasText: "REINICIAR PARTIDA" });
+  await btn.scrollIntoViewIfNeeded();
+  await btn.click();
+  const reload = m.waitForEvent("load", { timeout: 15000 });
+  await m.locator("button", { hasText: "¿BORRAR TODO LO JUGADO? TOCA OTRA VEZ" }).click();
+  await reload;
+  assert((await davidMessages()).length === 0, "siguen los mensajes");
+  const o = await overview();
+  const st = o.players.find((p) => p.player.id === davidId).state;
+  assert(st.infection === 0 && st.fakeBiometrics === false, `gestación ${st.infection} falsa ${st.fakeBiometrics}`);
+  assert(o.files.find((f) => f.code === "DOC-02")?.status !== "UNLOCKED", "DOC-02 sigue desbloqueado");
+  assert(!o.items.some((i) => i.playerId === davidId && i.name.startsWith("Botiquín")), "el botiquín asignado sigue");
+  const b = await api(tv.token, "GET", "/api/display/bootstrap");
+  assert(b.state.scene !== "ZONE:cocina", `la TV sigue en ${b.state.scene}`);
+  await openGuide();
+  await m.getByText("ACTO 1 · DESPERTAR").waitFor();
+});
+
 await step("El terminal del jugador sigue en pie", async () => {
   await david.page.reload();
   await david.page.waitForTimeout(2500);
