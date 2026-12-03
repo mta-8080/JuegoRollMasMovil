@@ -422,6 +422,11 @@ await step("En el ordenador, la GUÍA se abre desde la cabecera", async () => {
   await m.setViewportSize({ width: 412, height: 915 });
 });
 
+await step("Recargar enseña que ha recargado", async () => {
+  await m.getByRole("button", { name: "Recargar" }).click();
+  await m.getByText("DATOS RECARGADOS DEL SERVIDOR").waitFor();
+});
+
 await step("Retratos: BIO del jugador y ficha del máster", async () => {
   const p = david.page;
   await p.locator("button:visible", { hasText: "BIO" }).first().click();
