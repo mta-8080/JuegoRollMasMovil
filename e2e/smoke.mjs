@@ -223,6 +223,24 @@ await step("Un MEM sin destinatario no se puede mandar a todos", async () => {
   await m.getByRole("button", { name: "Cerrar" }).last().click();
 });
 
+await step("La comida: TV en negro, quitarlo y luz «después»", async () => {
+  await m.locator("button", { hasText: "La comida" }).first().click();
+  const c = card("La comida");
+  const boot = () => api(tv.token, "GET", "/api/display/bootstrap");
+  await c.locator("button", { hasText: "TV EN NEGRO" }).click();
+  await m.waitForTimeout(1200);
+  assert((await boot()).state.overlay.type === "BLACKOUT", "la TV no se ha puesto en negro");
+  await c.locator("button", { hasText: "QUITAR NEGRO DE LA TV" }).click();
+  await m.waitForTimeout(1200);
+  assert((await boot()).state.overlay.type === "NONE", "la TV sigue en negro");
+  await c.locator("button", { hasText: "LUZ: DESPUÉS" }).click();
+  await m.waitForTimeout(1500);
+  const st = (await boot()).state;
+  assert(st.scene === "ZONE:cocina" && st.variant === "despues", `escena ${st.scene} luz ${st.variant}`);
+  await tv.page.waitForTimeout(1500);
+  await snap(tv.page, "tv-cocina-despues");
+});
+
 await step("El terminal del jugador sigue en pie", async () => {
   await david.page.reload();
   await david.page.waitForTimeout(2500);
