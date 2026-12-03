@@ -166,6 +166,18 @@ await step("Asignar un objeto de NEXUS-7 a David", async () => {
   await snap(m, "objetos-nexus7");
 });
 
+await step("Los objetos y las reglas del jugador no dan pistas", async () => {
+  const banned = /criatura|ácido|geoda|parásit|embri|gestaci|acto \d|a un humano|apagar a MATRIZ/i;
+  const o = await overview();
+  const dirty = o.items.filter((i) => banned.test(i.description ?? ""));
+  assert(dirty.length === 0, `textos con pistas: ${dirty.map((i) => i.name).join(", ")}`);
+  const boot = await api(master.token, "GET", "/api/display/bootstrap");
+  const zoneDirty = boot.zones.flatMap((z) => z.items).filter((i) => banned.test(i.description ?? ""));
+  assert(zoneDirty.length === 0, `objetos de escenario con pistas: ${zoneDirty.map((i) => i.code).join(", ")}`);
+  // el máster sí ve la nota de cada objeto
+  await card("Bahía 2 y NEXUS-7").getByText("SOLO MÁSTER ·", { exact: false }).first().waitFor();
+});
+
 await step("Al marcar A1, la guía propone A2", async () => {
   await card("El despertar").getByRole("button", { name: "ESCENA HECHA" }).click();
   await m.getByText("A2 · La señal.").first().waitFor();
@@ -251,13 +263,26 @@ await step("La comida: TV en negro, quitarlo y luz «después»", async () => {
   await snap(tv.page, "tv-cocina-despues");
 });
 
-await step("MESA: arrastrar una ficha fuera de escena y devolverla", async () => {
+await step("MESA: las fichas empiezan fuera, se meten, cambian de tamaño y vuelven a salir", async () => {
   await m.getByRole("button", { name: "← PANEL" }).first().click();
   await m.locator("button:visible", { hasText: "MESA" }).first().click();
   await m.getByText("FUERA DE ESCENA · LA TV NO LAS VE").waitFor();
+  const start = (await api(tv.token, "GET", "/api/display/bootstrap")).state;
+  assert(!start.scenes[start.scene].tokens.some((t) => t.visible), "en un mapa nuevo ninguna ficha debería estar en escena");
+  await m.getByText("Toca una ficha para meterla en escena.").waitFor();
+  await snap(m, "fichas-fuera-al-empezar");
+  await m.getByRole("button", { name: "Volver a escena: David" }).click();
+  await m.waitForTimeout(1500);
   const before = (await api(tv.token, "GET", "/api/display/bootstrap")).state;
   const tok = before.scenes[before.scene].tokens.find((t) => t.playerId === davidId);
-  assert(tok && tok.visible, "David no está en la escena");
+  assert(tok && tok.visible, "David no entra en la escena");
+  await m.getByRole("button", { name: "Fichas más pequeñas" }).click();
+  await m.waitForTimeout(1500);
+  const small = (await api(tv.token, "GET", "/api/display/bootstrap")).state;
+  assert(Math.abs((small.scenes[small.scene].tokenScale ?? 1) - 0.85) < 0.001, `tamaño ${small.scenes[small.scene].tokenScale}`);
+  await m.getByTestId("token-scale").getByText("85 %").waitFor();
+  await tv.page.waitForTimeout(800);
+  await snap(tv.page, "tv-ficha-a-escala");
   const sceneEl = m.locator("[data-role=scene]").first();
   await sceneEl.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await m.waitForTimeout(300);
@@ -378,6 +403,8 @@ await step("Atajo de cuenta atrás en NAVE", async () => {
 await step("Reglas para el jugador", async () => {
   await david.page.getByRole("button", { name: "Reglas" }).click();
   await david.page.getByText("TIRAR LOS DADOS").waitFor();
+  const text = await david.page.locator("div.fixed.z-40").innerText();
+  assert(!/ácido|criatura|cortador/i.test(text), "las reglas del jugador dan pistas");
   await snap(david.page, "reglas-jugador");
   await david.page.getByRole("button", { name: "← VOLVER" }).click();
 });
