@@ -284,7 +284,7 @@ await step("REINICIAR PARTIDA borra lo jugado y todos recargan", async () => {
 await step("Cambiar el nombre del jugador: Álex Arrieta (Pablo)", async () => {
   await m.getByRole("button", { name: "← PANEL" }).first().click();
   await m.locator("button:visible", { hasText: "TRIPULACIÓN" }).first().click();
-  const cardEl = m.locator("section", { hasText: "Álex Arrieta" }).filter({ hasText: "CAMBIAR NOMBRE DEL JUGADOR" }).first();
+  const cardEl = m.locator("section.rounded", { hasText: "Álex Arrieta" }).last();
   await cardEl.getByRole("button", { name: "CAMBIAR NOMBRE DEL JUGADOR" }).click();
   await cardEl.getByLabel("Nombre del jugador").fill("Pablo");
   await cardEl.getByRole("button", { name: "GUARDAR" }).click();
