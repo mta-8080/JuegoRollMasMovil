@@ -19,6 +19,11 @@ async function step(name, fn) {
     console.log(`OK    ${name}`);
   } catch (e) {
     results.push(["FALLO", name, String(e?.message ?? e).split("\n")[0]]);
+    if (globalThis.__master) {
+      await snap(globalThis.__master, "fallo").catch(() => {});
+      const chips = await globalThis.__master.locator("button").allInnerTexts().catch(() => []);
+      console.log("      botones: " + chips.map((t) => t.replace(/\s+/g, " ").slice(0, 30)).filter(Boolean).slice(-40).join(" | "));
+    }
     console.log(`FALLO ${name}\n      ${String(e?.message ?? e).split("\n").slice(0, 3).join("\n      ")}`);
   }
 }
@@ -62,6 +67,7 @@ const master = await login(browser, "ECLIPSE-MASTER", { width: 412, height: 915 
 const tv = await login(browser, "PANTALLA-MESA", { width: 1280, height: 720 }, "tv");
 const david = await login(browser, "ING-7731", { width: 412, height: 915 }, "jugador");
 const m = master.page;
+globalThis.__master = m;
 
 const overview = () => api(master.token, "GET", "/api/master/overview");
 const davidId = (await overview()).players.find((p) => p.player.name === "David").player.id;
@@ -198,8 +204,12 @@ await step("MTZ-2.02 rellena el apellido", async () => {
   await card("La esclusa").locator("button", { hasText: "MTZ-2.02" }).click();
   const sel = m.locator("label", { hasText: "APELLIDO DE" }).locator("select");
   await sel.selectOption({ label: "Álex Arrieta" });
-  const text = await composer().locator("textarea").inputValue();
-  assert(text.startsWith("Arrieta, suelte la palanca"), `texto: ${text}`);
+  const area = composer().locator("textarea");
+  const ok = await m
+    .waitForFunction((el) => el.value.startsWith("Arrieta, suelte la palanca"), await area.elementHandle(), { timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  assert(ok, `texto: ${await area.inputValue()}`);
   await snap(m, "compositor-apellido");
   await m.getByRole("button", { name: "Cerrar" }).last().click();
 });
