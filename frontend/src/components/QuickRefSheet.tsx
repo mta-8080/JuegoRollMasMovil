@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { crewLabel } from "../lib/crew";
-import { REF_CREW, REF_ENDINGS, REF_KEYS, REF_NPCS, REF_WHERE } from "../lib/quickref";
+import { masterNote, REF_CREW, REF_ENDINGS, REF_KEYS, REF_NPCS, REF_WHERE } from "../lib/quickref";
 import type { Item, PlayerOverview, Zone, ZoneItem } from "../lib/types";
 
 type Tab = "PJ" | "PNJ" | "OBJETOS" | "CLAVES" | "FINALES";
@@ -129,6 +129,7 @@ function ObjectsTab({ zones, items, players }: { zones: Zone[]; items: Item[]; p
                   aside={who || undefined}
                 >
                   {it.description && <p>{it.description}</p>}
+                  {masterNote(it.code) && <Note>{masterNote(it.code)}</Note>}
                   {REF_WHERE[it.code] && <Line label="Dónde">{REF_WHERE[it.code]}</Line>}
                   {who && <Line label="Lo tiene">{who}</Line>}
                 </Fold>
@@ -179,9 +180,20 @@ function CrewTab({ players, items }: { players: PlayerOverview[]; items: Item[] 
   );
 }
 
+/** Lo que el jugador no lee en su inventario. */
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-term-amber/90">
+      <span className="text-[10px] tracking-widest">SOLO MÁSTER · </span>
+      {children}
+    </p>
+  );
+}
+
 /** Objeto que ya lleva alguien: el nombre a la vista y la descripción al pulsar. */
 function OwnedItem({ item }: { item: Item }) {
   const [open, setOpen] = useState(false);
+  const note = masterNote(null, item.description);
   return (
     <li>
       <button
@@ -197,7 +209,12 @@ function OwnedItem({ item }: { item: Item }) {
           {item.quantity > 1 && <span className="text-term-dim"> ×{item.quantity}</span>}
         </span>
       </button>
-      {open && item.description && <p className="pl-3 text-[11px] text-term-green/75">{item.description}</p>}
+      {open && item.description && (
+        <div className="space-y-0.5 pl-3 text-[11px]">
+          <p className="text-term-green/75">{item.description}</p>
+          {note && <Note>{note}</Note>}
+        </div>
+      )}
     </li>
   );
 }

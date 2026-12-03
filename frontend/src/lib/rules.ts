@@ -36,7 +36,9 @@ const DICE_TABLE: [string, string][] = [
   ["Pánico", "Si pierdes 5 Nervios o más de una vez, el máster tira en su tabla de pánico."],
 ];
 
-const DAMAGE = "Daño: puñetazo 1D3, bisturí láser 1D4 + 1, pistola 1D10, soldador 1D10, cortador térmico 2D6.";
+/** Los jugadores ven las armas que llevan; el cortador térmico (2D6) se encuentra en el sector 17. */
+const DAMAGE = "Daño: puñetazo 1D3, bisturí láser 1D4 + 1, pistola 1D10, soldador 1D10.";
+const DAMAGE_MASTER = "Daño: puñetazo 1D3, bisturí láser 1D4 + 1, pistola 1D10, soldador 1D10, cortador térmico 2D6.";
 
 export const PLAYER_RULES: RuleSection[] = [
   {
@@ -112,11 +114,7 @@ export const PLAYER_RULES: RuleSection[] = [
     blocks: [
       {
         kind: "list",
-        items: [
-          "El fuego hace retroceder a lo que os persigue: el soldador, el cortador térmico y las bengalas.",
-          "Lo que sangra ácido no se hiere de cerca.",
-          "Ponerse un traje EVA cuesta un asalto. Cada traje lleva 15 minutos de aire.",
-        ],
+        items: ["Ponerse un traje EVA cuesta un asalto."],
       },
     ],
   },
@@ -159,7 +157,7 @@ export const MASTER_RULES: RuleSection[] = [
         kind: "list",
         items: [
           "Se actúa por orden de DES. Atacar: Combatir, Armas de fuego o Armas de energía. Defenderse: Esquivar.",
-          DAMAGE,
+          DAMAGE_MASTER,
           "Persecución: el camino se divide en sitios con un obstáculo cada uno. Se supera con una tirada (Saltar, Trepar, Esquivar…) o gastando Suerte. Fallar no deja quieto a nadie, pero acerca a lo que persigue.",
         ],
       },

@@ -107,6 +107,44 @@ export const REF_NPCS: RefNpc[] = [
   },
 ];
 
+/**
+ * Lo que el jugador no debe leer en su inventario: qué hace cada objeto contra la criatura, en qué acto importa y lo que
+ * esconde. Los textos del servidor van limpios; esto solo se enseña al máster, junto a la descripción.
+ */
+export const MASTER_NOTES: Record<string, string> = {
+  "OBJ-02": "Fuego: la criatura huye.",
+  "OBJ-06": "Mientras MATRIZ esté encendida, enseña lo que ella quiera.",
+  "OBJ-07": "A la criatura no le hace nada.",
+  "OBJ-09": "A la criatura la hace retroceder un asalto.",
+  "OBJ-10": "Herir a la criatura de cerca salpica ácido: 1D6 a un metro (Esquivar).",
+  "OBJ-12": "Fuego: la criatura retrocede un asalto.",
+  "OBJ-13": "Lee el diario de Vey (DOC-10).",
+  "OBJ-14": "Cabe un parásito muerto o un embrión extraído.",
+  "OBJ-15": "Detecta los 36 °C de las geodas.",
+  "OBJ-16": "Imprescindible en la caza del acto 3. Sin él solo tienen los sensores de MATRIZ, que mienten.",
+  "OBJ-17": "Inmoviliza un asalto a la criatura mientras es pequeña (acto 3). A la adulta, nada.",
+  "OBJ-18": "Fuego: la criatura retrocede un asalto.",
+  "OBJ-20": "Oxígeno del acto 5: +5 minutos cada una.",
+  "OBJ-21": "Hace falta para apagar a MATRIZ.",
+  "OBJ-23": "La criatura huye del fuego.",
+  "OBJ-24": "Contraseña «Aurora». Contiene el vídeo de Mar (DOC-12).",
+  "OBJ-25": "A la criatura la hace retroceder un asalto.",
+  "OBJ-26": "Imprescindibles en el acto 5.",
+};
+
+/** Código OBJ-xx de un objeto: el suyo, si viene del catálogo, o el que abre su descripción («OBJ-02. …»). */
+export function objCode(code: string | null | undefined, description: string | null | undefined): string | null {
+  if (code) return code;
+  const m = description?.match(/^OBJ-\d+/);
+  return m ? m[0] : null;
+}
+
+/** Nota del máster para un objeto, si la tiene. */
+export function masterNote(code: string | null | undefined, description?: string | null): string | null {
+  const c = objCode(code, description);
+  return c ? (MASTER_NOTES[c] ?? null) : null;
+}
+
 /** Dónde aparece cada objeto según el material (más preciso que el nombre de la zona). */
 export const REF_WHERE: Record<string, string> = {
   "OBJ-16": "Almacén de Erebus",

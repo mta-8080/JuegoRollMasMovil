@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { FileInput, ItemInput, MissionInput } from "../lib/api";
+import { masterNote } from "../lib/quickref";
 import {
   CLASSIFICATION_LABEL,
   FILE_STATUS_LABEL,
@@ -285,6 +286,12 @@ export function ItemManager({
             <DeleteButton label={i.name} onClick={() => void onDelete(i.id)} />
           </div>
           {i.description && <p className="mt-2 text-xs leading-snug text-term-dim">{i.description}</p>}
+          {masterNote(null, i.description) && (
+            <p className="mt-1 text-xs leading-snug text-term-amber/90">
+              <span className="text-[9px] tracking-widest">SOLO MÁSTER · </span>
+              {masterNote(null, i.description)}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => void onUpdate(i.id, { quantity: Math.max(0, i.quantity - 1) })} className="h-9 w-9 rounded border border-term-line text-lg">

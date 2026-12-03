@@ -357,7 +357,7 @@ game:
           usable: true
           consumable: true
         - name: "Soldador de plasma"
-          description: "OBJ-02. Armas de energía, 1D10, alcance 2 m. Es fuego: la criatura huye."
+          description: "OBJ-02. Armas de energía, 1D10, alcance 2 m. Es fuego."
           quantity: 10
           usable: true
           consumable: true
@@ -406,12 +406,12 @@ game:
           usable: true
           consumable: true
         - name: "Escáner biométrico"
-          description: "OBJ-06. Lee constantes. Mientras MATRIZ esté encendida, enseña lo que ella quiera."
+          description: "OBJ-06. Lee las constantes de cualquiera."
           quantity: 1
           usable: true
           consumable: false
         - name: "Sedante"
-          description: "OBJ-07. Deja inconsciente a un humano una hora. A la criatura no le hace nada."
+          description: "OBJ-07. Deja inconsciente a una persona durante una hora."
           quantity: 1
           usable: true
           consumable: true
@@ -444,12 +444,12 @@ game:
           Conoces Erebus y no sabes de qué. Averigua qué te pasó allí.
       items:
         - name: "Pistola de aturdimiento"
-          description: "OBJ-09. Deja K. O. a un humano. A la criatura la hace retroceder un asalto."
+          description: "OBJ-09. Deja K. O. a una persona."
           quantity: 3
           usable: true
           consumable: true
         - name: "Pistola"
-          description: "OBJ-10. Armas de fuego, 1D10. Herirla de cerca salpica ácido; un disparo fallido junto al casco puede abrir una fuga."
+          description: "OBJ-10. Armas de fuego, 1D10. Un disparo fallido junto al casco puede abrir una fuga."
           quantity: 6
           usable: true
           consumable: true
@@ -459,7 +459,7 @@ game:
           usable: true
           consumable: false
         - name: "Bengala"
-          description: "OBJ-12. Luz durante un minuto. Es fuego: la criatura retrocede un asalto."
+          description: "OBJ-12. Luz durante un minuto. Es fuego."
           quantity: 1
           usable: true
           consumable: true
@@ -510,17 +510,17 @@ game:
           usable: false
           consumable: false
         - name: "Tableta de datos"
-          description: "OBJ-13. Lee registros cifrados sin tirada (el diario de Vey, por ejemplo)."
+          description: "OBJ-13. Lee registros cifrados sin tirada."
           quantity: 1
           usable: true
           consumable: false
         - name: "Contenedor de muestras"
-          description: "OBJ-14. Cabe un parásito muerto o un embrión extraído."
+          description: "OBJ-14. Cabe algo pequeño, vivo o muerto."
           quantity: 1
           usable: true
           consumable: false
         - name: "Sensor ambiental"
-          description: "OBJ-15. Temperatura, presión y gases. Detecta los 36 °C de las geodas."
+          description: "OBJ-15. Temperatura, presión y gases."
           quantity: 1
           usable: true
           consumable: false
@@ -559,7 +559,7 @@ game:
       items:
         - code: OBJ-26
           name: "Traje EVA"
-          description: "15 minutos de oxígeno. Ponérselo cuesta un asalto. Imprescindible en el acto 5."
+          description: "15 minutos de oxígeno. Ponérselo cuesta un asalto."
           usable: true
     - id: enfermeria
       name: "Enfermería"
@@ -571,7 +571,7 @@ game:
       items:
         - code: OBJ-25
           name: "Picana"
-          description: "Montarla pide Electricidad. 1D6 y aturde a un humano; a la criatura la hace retroceder. 4 cargas."
+          description: "Montarla pide Electricidad. 1D6 y aturde a una persona. 4 cargas."
           quantity: 4
           consumable: true
     - id: pasillo_b
@@ -611,7 +611,7 @@ game:
           consumable: true
         - code: OBJ-20
           name: "Bombonas de oxígeno"
-          description: "Cada una suma 5 minutos de oxígeno en el acto 5."
+          description: "Cada una suma 5 minutos de oxígeno."
           quantity: 2
           consumable: true
     - id: e_pasillo
@@ -627,7 +627,7 @@ game:
       items:
         - code: OBJ-21
           name: "Código 7-7-3-1-EREBUS"
-          description: "Código de anulación de oficial. Abre los registros sellados de la terminal y hace falta para apagar a MATRIZ."
+          description: "Código de anulación de oficial. Abre los registros sellados de la terminal."
           usable: false
     - id: e_almacen_fria
       name: "Almacén de seguridad y cámara fría"
@@ -635,15 +635,15 @@ game:
       items:
         - code: OBJ-16
           name: "Detector de movimiento"
-          description: "Un pitido por metro. Pita igual por todo lo que respira. Imprescindible en la caza del acto 3."
+          description: "Un pitido por metro. Pita igual por todo lo que respira."
         - code: OBJ-17
           name: "Redes"
-          description: "Cada una inmoviliza un asalto a la criatura mientras es pequeña (acto 3). A la adulta, nada."
+          description: "Cada una inmoviliza un asalto a lo que atrape."
           quantity: 2
           consumable: true
         - code: OBJ-18
           name: "Bengalas"
-          description: "Luz durante un minuto. Es fuego: la criatura retrocede un asalto."
+          description: "Luz durante un minuto. Es fuego."
           quantity: 3
           consumable: true
         - code: OBJ-22
@@ -655,7 +655,7 @@ game:
       items:
         - code: OBJ-23
           name: "Cortador térmico"
-          description: "Fuego en cono de 3 m. La criatura huye; a un humano, 2D6. 6 cargas."
+          description: "Herramienta para cortar roca helada. Fuego en cono de 3 m, 2D6 de daño. 6 cargas."
           quantity: 6
           consumable: true
     - id: e_laboratorio
@@ -665,7 +665,7 @@ game:
       items:
         - code: OBJ-24
           name: "Tableta de Mar"
-          description: "Pide contraseña. Contiene el vídeo de Mar (DOC-12)."
+          description: "Pide contraseña."
     - id: p_lanzadera
       name: "Lanzadera por dentro"
       group: "Planetoide"
