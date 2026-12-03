@@ -9,18 +9,20 @@ jobs:
     steps:
       - name: Main del repositorio de origen
         run: |
+          set +e
           git clone -q --depth 40 https://github.com/DavidVivarMartinez/JuegoRollMasMovil up || { echo "NO SE PUEDE CLONAR"; exit 0; }
           cd up
           git log --format='%h %ad %an | %s' --date=iso -15
           echo "---- raíz"; ls -la
           echo "---- netlify.toml"; cat netlify.toml 2>/dev/null
           echo "---- carpetas netlify"; find . -path ./node_modules -prune -o -type d -name "functions" -print -o -type d -name "netlify" -print | head
-          echo "---- _redirects"; cat frontend/public/_redirects 2>/dev/null
-          echo "---- .env*"; for f in frontend/.env*; do echo "$f"; cat "$f"; done
+          echo "---- _redirects"; cat frontend/public/_redirects 2>/dev/null || true
+          echo "---- .env*"; for f in frontend/.env*; do echo "$f"; cat "$f" || true; done
           echo "---- config.ts"; sed -n 1,30p frontend/src/lib/config.ts
-          echo "---- package.json deps"; grep -n '"@netlify\|"netlify\|"@neondatabase\|"pg"\|"@supabase\|"firebase' -r --include=package.json . | grep -v node_modules | head
+          echo "---- package.json deps"; grep -n '"@netlify\|"netlify\|"@neondatabase\|"pg"\|"@supabase\|"firebase' -r --include=package.json . | grep -v node_modules | head || true
       - name: Web de Netlify
         run: |
+          set +e
           curl -s https://nexus-7-terminal.netlify.app/ -o index.html
           grep -o '<title>[^<]*' index.html
           for js in $(grep -o '/assets/[^"]*\.js' index.html | sort -u); do
@@ -31,6 +33,7 @@ jobs:
           done
       - name: Servidores
         run: |
+          set +e
           for u in https://protocolo-eclipse-api.onrender.com/actuator/health https://nexus-7-terminal.netlify.app/actuator/health https://nexus-7-terminal.netlify.app/api/session/join; do
             curl -s -m 100 -o /tmp/r -w "$u -> %{http_code} en %{time_total}s\n" "$u"; head -c 200 /tmp/r; echo
           done
