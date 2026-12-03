@@ -358,7 +358,7 @@ await step("Reglas del máster con la tabla de pánico", async () => {
 });
 
 await step("Consulta rápida: objetos, PNJ y tripulación que se abren al pulsar", async () => {
-  await m.getByRole("button", { name: "Consulta rápida" }).click();
+  await m.getByRole("button", { name: "Consulta rápida" }).last().click();
   const ref = m.locator("div.fixed.z-40", { hasText: "CONSULTA RÁPIDA" });
   await ref.getByText("CONSULTA RÁPIDA").waitFor();
   await ref.getByRole("button", { name: /OBJ-23 · Cortador térmico/ }).click();
