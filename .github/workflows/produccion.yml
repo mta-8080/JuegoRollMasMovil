@@ -1,50 +1,24 @@
-# Diagnóstico de producción (solo lectura): qué hay en el main de origen, qué sirve Netlify y a qué servidor llama.
+# Diagnóstico (solo lectura): ramas e historial del repositorio de origen en busca del cambio de base de datos.
 name: Produccion
 on:
   push:
     branches: [ci-produccion]
 jobs:
-  diagnostico:
+  historial:
     runs-on: ubuntu-latest
     steps:
-      - name: Main del repositorio de origen
+      - name: Ramas e historial
         run: |
           set +e
-          git clone -q --depth 40 https://github.com/DavidVivarMartinez/JuegoRollMasMovil up || { echo "NO SE PUEDE CLONAR"; exit 0; }
+          git clone -q https://github.com/DavidVivarMartinez/JuegoRollMasMovil up
           cd up
-          git log --format='%h %ad %an | %s' --date=iso -15
-          echo "---- raíz"; ls -la
-          echo "---- netlify.toml"; cat netlify.toml 2>/dev/null
-          echo "---- carpetas netlify"; find . -path ./node_modules -prune -o -type d -name "functions" -print -o -type d -name "netlify" -print | head
-          echo "---- _redirects"; cat frontend/public/_redirects 2>/dev/null || true
-          echo "---- .env*"; for f in frontend/.env*; do echo "$f"; cat "$f" || true; done
-          echo "---- config.ts"; sed -n 1,30p frontend/src/lib/config.ts
-          echo "---- package.json deps"; grep -n '"@netlify\|"netlify\|"@neondatabase\|"pg"\|"@supabase\|"firebase' -r --include=package.json . | grep -v node_modules | head || true
-      - name: Web de Netlify
-        run: |
-          set +e
-          curl -s https://nexus-7-terminal.netlify.app/ -o index.html
-          grep -o '<title>[^<]*' index.html
-          for js in $(grep -o '/assets/[^"]*\.js' index.html | sort -u); do
-            curl -s "https://nexus-7-terminal.netlify.app$js" -o b.js
-            echo "$js $(wc -c < b.js) bytes · guía: $(grep -c 'GUÍA DEL MÁSTER' b.js)"
-            grep -oE 'https://[a-zA-Z0-9.-]+\.(onrender\.com|netlify\.app|netlify\.com|railway\.app|fly\.dev|koyeb\.app|supabase\.co|neon\.tech|herokuapp\.com)' b.js | sort | uniq -c
-            grep -oE '"/\.netlify/functions/[^"]*"|"/api/session/join"' b.js | sort -u | head
-          done
-      - name: Servidores
-        run: |
-          set +e
-          for u in https://protocolo-eclipse-api.onrender.com/actuator/health https://nexus-7-terminal.netlify.app/actuator/health https://nexus-7-terminal.netlify.app/api/session/join; do
-            curl -s -m 100 -o /tmp/r -w "$u -> %{http_code} en %{time_total}s\n" "$u"; head -c 200 /tmp/r; echo
-          done
-          echo "---- CORS hacia Render"
-          curl -s -m 100 -i -X OPTIONS https://protocolo-eclipse-api.onrender.com/api/session/join \
-            -H "Origin: https://nexus-7-terminal.netlify.app" -H "Access-Control-Request-Method: POST" \
-            -H "Access-Control-Request-Headers: content-type" | head -12
-          echo "---- entrada con un código falso"
-          curl -s -m 100 -i -X POST https://protocolo-eclipse-api.onrender.com/api/session/join \
-            -H "Origin: https://nexus-7-terminal.netlify.app" -H "Content-Type: application/json" \
-            -d '{"code":"PRUEBA-0000"}' | head -14
-          echo "---- entrada falsa por Netlify"
-          curl -s -m 30 -i -X POST https://nexus-7-terminal.netlify.app/api/session/join \
-            -H "Content-Type: application/json" -d '{"code":"PRUEBA-0000"}' | head -10
+          echo "---- ramas remotas"
+          git for-each-ref --sort=-committerdate --format='%(committerdate:short) %(refname:short) | %(subject)' refs/remotes/origin
+          echo "---- commits desde el 1 de noviembre (todas las ramas)"
+          git log --all --since=2026-11-01 --format='%h %ad %an | %s' --date=short
+          echo "---- commits que tocan bases de datos, Netlify o Render (todas las ramas)"
+          git log --all --format='%h %ad %an | %s' --date=short -i -E --grep='neon|netlify|render|base de datos|database|postgres|supabase|datasource'
+          echo "---- archivos de configuración tocados en el historial"
+          git log --all --format='%h %ad | %s' --date=short -- netlify.toml render.yaml 'backend/src/main/resources/application*.yml' frontend/.env.example | head -20
+          echo "---- tags"
+          git tag -l
