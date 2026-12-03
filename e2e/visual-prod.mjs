@@ -1,4 +1,4 @@
-// Repaso visual de producción: reinicia la partida (autorizado por el usuario) y recorre máster, TV y los cuatro jugadores.
+// Repaso visual de producción: máster, TV y los cuatro jugadores. No reinicia ni manda mensajes; pone el criosueño en la TV.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
@@ -45,18 +45,6 @@ const tv = await login(browser, "PANTALLA-MESA", { width: 1280, height: 720 }, "
 
 if (master) {
   const m = master.page;
-  // reinicio autorizado por el usuario: se hace con el botón de la guía, como lo haría el máster
-  await safe("reinicio", async () => {
-    await m.locator("button:visible", { hasText: "GUÍA" }).first().click();
-    const btn = m.locator("button", { hasText: "REINICIAR PARTIDA" });
-    await btn.scrollIntoViewIfNeeded();
-    await btn.click();
-    const reload = m.waitForEvent("load", { timeout: 40000 });
-    await m.locator("button", { hasText: "¿BORRAR TODO LO JUGADO? TOCA OTRA VEZ" }).click();
-    await reload;
-    console.log("REINICIO: la página del máster ha recargado sola");
-    await m.waitForTimeout(3000);
-  });
   const o = await get(master.token, "/api/master/overview");
   console.log("==== CONTENIDO EN PRODUCCIÓN");
   for (const p of o.players ?? []) console.log(`jugador ${p.player.name} · ${p.player.characterName} · ${p.player.characterCode} · salud ${p.state.health} · gestación ${p.state.infection} · falsa ${p.state.fakeBiometrics}`);

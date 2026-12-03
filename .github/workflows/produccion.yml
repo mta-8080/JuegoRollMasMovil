@@ -1,8 +1,8 @@
 # Repaso visual de producción con capturas (no manda mensajes ni cambia contenido).
 name: Produccion
+# Solo a mano: entrar en producción echa de su sesión a quien esté conectado con esos códigos.
 on:
-  push:
-    branches: [ci-produccion]
+  workflow_dispatch:
 jobs:
   visual:
     runs-on: ubuntu-latest
