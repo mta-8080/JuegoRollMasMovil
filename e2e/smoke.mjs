@@ -332,6 +332,25 @@ await step("Reglas del máster con la tabla de pánico", async () => {
   await m.getByRole("button", { name: "← VOLVER" }).click();
 });
 
+await step("Consulta rápida: objetos, PNJ y tripulación que se abren al pulsar", async () => {
+  await m.getByRole("button", { name: "Consulta rápida" }).click();
+  const ref = m.locator("div.fixed.z-40", { hasText: "CONSULTA RÁPIDA" });
+  await ref.getByText("CONSULTA RÁPIDA").waitFor();
+  await ref.getByRole("button", { name: /OBJ-23 · Cortador térmico/ }).click();
+  await ref.getByText("Fuego en cono de 3 m", { exact: false }).waitFor();
+  await ref.getByText("DÓNDE ·", { exact: false }).waitFor();
+  await snap(m, "consulta-objetos");
+  await ref.getByRole("button", { name: "PNJ", exact: true }).click();
+  await ref.getByRole("button", { name: /Mateo Castellanos/ }).click();
+  await ref.getByText("He contado once", { exact: false }).waitFor();
+  await ref.getByRole("button", { name: "PJ", exact: true }).click();
+  await ref.getByRole("button", { name: /Álex Arrieta/ }).click();
+  await ref.getByText("PV 14 · Nervios 50 · Suerte 45 · Esquivar 30").waitFor();
+  await snap(m, "consulta-pj");
+  await ref.getByRole("button", { name: "← VOLVER" }).click();
+  await m.getByText("ACTO 1 · DESPERTAR").waitFor();
+});
+
 await step("Cambiar el nombre del jugador: Álex Arrieta (Pablo)", async () => {
   await m.getByRole("button", { name: "← PANEL" }).first().click();
   await m.locator("button:visible", { hasText: "TRIPULACIÓN" }).first().click();
