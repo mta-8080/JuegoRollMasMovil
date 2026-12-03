@@ -241,6 +241,17 @@ await step("La comida: TV en negro, quitarlo y luz «después»", async () => {
   await snap(tv.page, "tv-cocina-despues");
 });
 
+await step("Reiniciar la guía la deja en el acto 1", async () => {
+  const btn = m.locator("button", { hasText: "REINICIAR GUÍA" });
+  await btn.scrollIntoViewIfNeeded();
+  await btn.click();
+  await m.locator("button", { hasText: "¿SEGURO? TOCA OTRA VEZ" }).click();
+  await m.getByText("ACTO 1 · DESPERTAR").waitFor();
+  await m.getByText("0 MIN", { exact: true }).waitFor();
+  const sel = m.locator("select", { has: m.locator("option", { hasText: "ELIGE AL PORTADOR" }) });
+  assert((await sel.inputValue()) === "", "el portador sigue elegido");
+});
+
 await step("El terminal del jugador sigue en pie", async () => {
   await david.page.reload();
   await david.page.waitForTimeout(2500);
