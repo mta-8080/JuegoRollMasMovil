@@ -82,6 +82,8 @@ const card = (title) => m.locator("div.rounded.border", { has: m.locator("button
 await step("Abrir la guía desde el panel", async () => {
   await openGuide();
   await m.getByText("ACTO 1 · DESPERTAR").waitFor();
+  const cursor = await m.getByRole("button", { name: "EMPEZAR ACTO", exact: true }).evaluate((el) => getComputedStyle(el).cursor);
+  assert(cursor === "pointer", `cursor de un botón: ${cursor}`);
   await snap(m, "guia-acto1");
 });
 
