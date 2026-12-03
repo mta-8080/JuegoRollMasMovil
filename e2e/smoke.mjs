@@ -409,6 +409,17 @@ await step("Reglas para el jugador", async () => {
   await david.page.getByRole("button", { name: "← VOLVER" }).click();
 });
 
+await step("En el ordenador, la GUÍA se abre desde la cabecera", async () => {
+  await m.setViewportSize({ width: 1366, height: 820 });
+  const back = m.getByRole("button", { name: "← PANEL" });
+  if (await back.count()) await back.first().click();
+  await m.locator("header button:visible", { hasText: "GUÍA" }).click();
+  await m.getByText("GUÍA DEL MÁSTER").waitFor();
+  await snap(m, "guia-ordenador");
+  await m.getByRole("button", { name: "← PANEL" }).first().click();
+  await m.setViewportSize({ width: 412, height: 915 });
+});
+
 await step("Retratos: BIO del jugador y ficha del máster", async () => {
   const p = david.page;
   await p.locator("button:visible", { hasText: "BIO" }).first().click();
