@@ -169,6 +169,14 @@ await step("Al marcar A1, la guía propone A2", async () => {
   await m.getByText("A2 · La señal.").first().waitFor();
 });
 
+await step("Cuenta atrás del sector 17 desde la guía", async () => {
+  await card("Sector 17").locator("button", { hasText: "CUENTA ATRÁS · SECTOR 17 SELLADO · 2 MIN" }).click();
+  await m.waitForTimeout(1500);
+  const o = await overview();
+  assert(o.session.countdownLabel === "SECTOR 17 SELLADO", `etiqueta ${o.session.countdownLabel}`);
+  await api(master.token, "DELETE", "/api/master/countdown");
+});
+
 const setGuide = async (patch) => {
   await m.evaluate((p) => {
     const s = JSON.parse(localStorage.getItem("eclipse.guia.v1") ?? "{}");
@@ -281,6 +289,14 @@ await step("REINICIAR PARTIDA borra lo jugado y todos recargan", async () => {
   await m.getByText("ACTO 1 · DESPERTAR").waitFor();
 });
 
+await step("Reglas del máster con la tabla de pánico", async () => {
+  await m.getByRole("button", { name: "Reglas" }).last().click();
+  await m.getByText("TABLA DE PÁNICO (1D6)").waitFor();
+  await m.getByRole("button", { name: "TIRAR 1D6" }).click();
+  await snap(m, "reglas-master");
+  await m.getByRole("button", { name: "← VOLVER" }).click();
+});
+
 await step("Cambiar el nombre del jugador: Álex Arrieta (Pablo)", async () => {
   await m.getByRole("button", { name: "← PANEL" }).first().click();
   await m.locator("button:visible", { hasText: "TRIPULACIÓN" }).first().click();
@@ -292,6 +308,24 @@ await step("Cambiar el nombre del jugador: Álex Arrieta (Pablo)", async () => {
   const o = await overview();
   assert(o.players.find((p) => p.player.id === davidId).player.name === "Pablo", "el servidor no guarda el nombre");
   await snap(m, "tripulacion-nombre");
+});
+
+await step("Atajo de cuenta atrás en NAVE", async () => {
+  await m.locator("button:visible", { hasText: "NAVE" }).first().click();
+  await m.locator("button", { hasText: "SOBRECARGA DEL REACTOR · 10 MIN" }).first().click();
+  await m.locator("button:visible", { hasText: "INICIAR" }).first().click();
+  await m.waitForTimeout(1500);
+  const o = await overview();
+  assert(o.session.countdownLabel === "SOBRECARGA DEL REACTOR", `etiqueta ${o.session.countdownLabel}`);
+  await snap(m, "cuenta-atras-nave");
+  await api(master.token, "DELETE", "/api/master/countdown");
+});
+
+await step("Reglas para el jugador", async () => {
+  await david.page.getByRole("button", { name: "Reglas" }).click();
+  await david.page.getByText("TIRAR LOS DADOS").waitFor();
+  await snap(david.page, "reglas-jugador");
+  await david.page.getByRole("button", { name: "← VOLVER" }).click();
 });
 
 await step("El terminal del jugador sigue en pie", async () => {
