@@ -8,6 +8,17 @@ on:
 jobs:
   api-y-build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: eclipse
+          POSTGRES_USER: eclipse
+          POSTGRES_PASSWORD: eclipse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U eclipse"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     defaults:
       run:
         working-directory: frontend
@@ -19,8 +30,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - name: Pruebas de la API
+      - name: Pruebas de la API (PGlite)
         run: npm test 2>&1 | tee ../test.log; exit ${PIPESTATUS[0]}
+      - name: Pruebas de la API (PostgreSQL con el driver de producción)
+        env:
+          TEST_DATABASE_URL: postgres://eclipse:eclipse@localhost:5432/eclipse
+        run: npm test 2>&1 | tee -a ../test.log; exit ${PIPESTATUS[0]}
       - name: Build (comprobación de tipos de web y API)
         run: npm run build 2>&1 | tee ../build.log; exit ${PIPESTATUS[0]}
       - name: Fallos como anotaciones
@@ -32,6 +47,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: eclipse
+          POSTGRES_USER: eclipse
+          POSTGRES_PASSWORD: eclipse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U eclipse"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,6 +70,7 @@ jobs:
         env:
           PORT: "8090"
           EVENTS_HOLD_MS: "1000"
+          DATABASE_URL: postgres://eclipse:eclipse@localhost:5432/eclipse
         run: |
           npm ci
           npm run build

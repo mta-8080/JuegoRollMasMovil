@@ -345,6 +345,8 @@ await step("REINICIAR PARTIDA borra lo jugado y todos recargan", async () => {
   assert(!o.items.some((i) => i.playerId === davidId && i.name.startsWith("Botiquín")), "el botiquín asignado sigue");
   const b = await api(tv.token, "GET", "/api/display/bootstrap");
   assert(b.state.scene !== "ZONE:cocina", `la TV sigue en ${b.state.scene}`);
+  assert(Object.keys(b.state.scenes).every((k) => k === "STATION"), `quedan escenas: ${Object.keys(b.state.scenes)}`);
+  assert(b.state.scenes.STATION.tokens.every((t) => !t.visible), "tras reiniciar, las fichas deberían estar fuera de escena");
   await openGuide();
   await m.getByText("ACTO 1 · DESPERTAR").waitFor();
 });
