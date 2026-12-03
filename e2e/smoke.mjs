@@ -256,7 +256,10 @@ await step("MESA: arrastrar una ficha fuera de escena y devolverla", async () =>
   const before = (await api(tv.token, "GET", "/api/display/bootstrap")).state;
   const tok = before.scenes[before.scene].tokens.find((t) => t.playerId === davidId);
   assert(tok && tok.visible, "David no está en la escena");
-  const box = await m.locator("[data-role=scene]").first().boundingBox();
+  const sceneEl = m.locator("[data-role=scene]").first();
+  await sceneEl.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await m.waitForTimeout(300);
+  const box = await sceneEl.boundingBox();
   const sx = box.x + tok.x * box.width;
   const sy = box.y + tok.y * box.height;
   await m.mouse.move(sx, sy);
