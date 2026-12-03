@@ -361,6 +361,23 @@ await step("Reglas para el jugador", async () => {
   await david.page.getByRole("button", { name: "← VOLVER" }).click();
 });
 
+await step("Retratos: BIO del jugador y ficha del máster", async () => {
+  const p = david.page;
+  await p.locator("button:visible", { hasText: "BIO" }).first().click();
+  await p.getByText("IDENTIFICACIÓN DE TRIPULANTE").waitFor();
+  const ok = await p.waitForFunction(() => [...document.images].some((i) => i.src.includes("/retratos/ENGINEER.webp") && i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).then(() => true).catch(() => false);
+  assert(ok, "el retrato de Álex no carga en BIO");
+  await p.getByRole("button", { name: "Ampliar retrato" }).click();
+  await p.waitForTimeout(500);
+  await snap(p, "bio-retrato");
+  await p.getByRole("button", { name: "Ampliar retrato" }).click();
+  await m.getByRole("button", { name: "← PANEL" }).first().click().catch(() => {});
+  await m.locator("button:visible", { hasText: "TRIPULACIÓN" }).first().click();
+  const ok2 = await m.waitForFunction(() => ["ENGINEER", "MEDIC", "SECURITY", "SCIENTIST"].every((c) => [...document.images].some((i) => i.src.includes(`/retratos/${c}.webp`) && i.complete && i.naturalWidth > 0)), null, { timeout: 10000 }).then(() => true).catch(() => false);
+  assert(ok2, "faltan retratos en TRIPULACIÓN");
+  await snap(m, "tripulacion-retratos");
+});
+
 await step("El terminal del jugador sigue en pie", async () => {
   await david.page.reload();
   await david.page.waitForTimeout(2500);
