@@ -253,6 +253,7 @@ await step("Reiniciar la guía la deja en el acto 1", async () => {
 });
 
 await step("Pestaña NAVE con el plano del TX-41", async () => {
+  await m.getByRole("button", { name: "← PANEL" }).first().click();
   await m.locator("button:visible", { hasText: "NAVE" }).first().click();
   await m.getByText("PLANO DEL TX-41").waitFor();
   await m.getByText("Núcleo de MATRIZ").first().waitFor();
