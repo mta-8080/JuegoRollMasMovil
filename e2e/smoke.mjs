@@ -132,7 +132,7 @@ await step("A1 pone el criosueño en la TV", async () => {
 
 await step("MTZ-1.01 suena en la TV con su voz grabada", async () => {
   await card("El despertar").locator("button", { hasText: "MTZ-1.01" }).click();
-  await m.getByText("PONLA EN LA TV CON SU VOZ GRABADA", { exact: false }).waitFor();
+  await composer().getByText("PONLA EN LA TV CON SU VOZ GRABADA", { exact: false }).waitFor();
   await composer().getByText("VOZ GRABADA · MTZ-1.01", { exact: false }).waitFor();
   await snap(m, "compositor-mtz101");
   const asked = tv.page.waitForRequest((r) => r.url().includes("/audio/MTZ-1.01.mp3"), { timeout: 10000 });
@@ -147,7 +147,7 @@ await step("MTZ-1.01 suena en la TV con su voz grabada", async () => {
   await snap(tv.page, "tv-voz");
 });
 
-await step("MTZ-1.01 desde la escena llega a todos", async () => {
+await step("MTZ-1.01 se manda también como texto a todos", async () => {
   await composer().getByRole("button", { name: "MANDAR A TODOS", exact: true }).click();
   await m.getByText("ENVIADO A TODOS").waitFor({ timeout: 8000 });
   const msgs = await davidMessages();
