@@ -130,10 +130,24 @@ await step("A1 pone el criosueño en la TV", async () => {
   await snap(tv.page, "tv-criosueno");
 });
 
-await step("MTZ-1.01 desde la escena llega a todos", async () => {
+await step("MTZ-1.01 suena en la TV con su voz grabada", async () => {
   await card("El despertar").locator("button", { hasText: "MTZ-1.01" }).click();
-  await m.getByText("LÉELA EN VOZ ALTA").waitFor();
+  await m.getByText("PONLA EN LA TV CON SU VOZ GRABADA", { exact: false }).waitFor();
+  await composer().getByText("VOZ GRABADA · MTZ-1.01", { exact: false }).waitFor();
   await snap(m, "compositor-mtz101");
+  const asked = tv.page.waitForRequest((r) => r.url().includes("/audio/MTZ-1.01.mp3"), { timeout: 10000 });
+  await composer().getByRole("button", { name: "▶ EN LA TV" }).click();
+  await asked;
+  const b = await api(tv.token, "GET", "/api/display/bootstrap");
+  assert(b.state.audio?.clip === "MTZ-1.01", `la orden de la TV es ${JSON.stringify(b.state.audio)}`);
+  await tv.page.waitForTimeout(800);
+  const blocked = await tv.page.getByText("HAZ CLIC AQUÍ PARA ACTIVAR EL SONIDO").isVisible();
+  console.log(`   TV: ${blocked ? "pide un clic para sonar" : "suena sola"}`);
+  if (blocked) await tv.page.getByText("HAZ CLIC AQUÍ PARA ACTIVAR EL SONIDO").click();
+  await snap(tv.page, "tv-voz");
+});
+
+await step("MTZ-1.01 desde la escena llega a todos", async () => {
   await composer().getByRole("button", { name: "MANDAR A TODOS", exact: true }).click();
   await m.getByText("ENVIADO A TODOS").waitFor({ timeout: 8000 });
   const msgs = await davidMessages();
@@ -232,8 +246,36 @@ await step("MTZ-2.02 rellena el apellido", async () => {
     .then(() => true)
     .catch(() => false);
   assert(ok, `texto: ${await area.inputValue()}`);
+  await composer().getByText("VOZ GRABADA · MTZ-2.02_arrieta", { exact: false }).waitFor();
   await snap(m, "compositor-apellido");
   await m.getByRole("button", { name: "Cerrar" }).last().click();
+});
+
+await step("Un privado de MATRIZ lleva su voz al móvil de Álex", async () => {
+  await m.locator("button", { hasText: /^MTZ$/ }).click();
+  await m.locator("li button", { hasText: "MTZ-3.04" }).first().click();
+  await composer().getByText("VOZ GRABADA · MTZ-3.04", { exact: false }).waitFor();
+  await composer().getByText("que suene también en su móvil", { exact: false }).waitFor();
+  const asked = david.page.waitForRequest((r) => r.url().includes("/audio/MTZ-3.04.mp3"), { timeout: 10000 });
+  await composer().getByRole("button", { name: "MANDAR EN PRIVADO", exact: true }).click();
+  await m.getByText("ENVIADO A", { exact: false }).first().waitFor({ timeout: 8000 });
+  await asked;
+  const msgs = await davidMessages();
+  assert(msgs.some((x) => x.audio === "MTZ-3.04"), "el privado no lleva su audio");
+  await david.page.waitForTimeout(800);
+  await snap(david.page, "jugador-voz");
+});
+
+await step("Las 60 grabaciones se sirven desde la web", async () => {
+  const { readdirSync } = await import("node:fs");
+  const clips = readdirSync(new URL("../frontend/public/audio/", import.meta.url)).filter((f) => f.endsWith(".mp3"));
+  assert(clips.length === 60, `hay ${clips.length} grabaciones`);
+  const bad = [];
+  for (const f of clips) {
+    const r = await fetch(`${WEB}/audio/${encodeURIComponent(f)}`, { method: "HEAD" });
+    if (!r.ok || !(r.headers.get("content-type") ?? "").includes("audio")) bad.push(`${f} ${r.status} ${r.headers.get("content-type")}`);
+  }
+  assert(bad.length === 0, `no se sirven: ${bad.slice(0, 3).join(" · ")}`);
 });
 
 await step("Un MEM sin destinatario no se puede mandar a todos", async () => {
