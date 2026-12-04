@@ -516,7 +516,7 @@ await step("Dos másteres a la vez: el narrador entra sin echar al técnico y se
   await m.getByText("NARRADOR: Necesito dos minutos más").waitFor({ timeout: 10000 });
   await snap(m, "aviso-nota-master");
   await m.getByRole("button", { name: "Canal de másteres" }).first().click();
-  await chatOf(m).getByText("Necesito dos minutos más").waitFor();
+  await chatOf(m).locator("div.whitespace-pre-wrap", { hasText: "Necesito dos minutos más" }).waitFor();
   await chatOf(m).getByLabel("Nota para el otro máster").fill("Vale, sigo con la cocina");
   await chatOf(m).getByRole("button", { name: "ENVIAR" }).click();
   await chatOf(n).getByText("Vale, sigo con la cocina").waitFor({ timeout: 10000 });
