@@ -1,0 +1,9 @@
+API en http://localhost:8090 · base de datos: PostgreSQL (DATABASE_URL)
+Códigos de acceso de ejemplo (los de server/data/seed.yml, si no se han cambiado desde el panel):
+  MÁSTER                       ECLIPSE-MASTER
+  David (Álex Arrieta)         ING-7731
+  Laura (Noa Okafor)           MED-2048
+  Carlos (Sasha Calderón)      SEG-0917
+  Ana (Dani Saavedra)          CIE-6618
+  PANTALLA (TV)                PANTALLA-MESA
+Partida 'PROTOCOLO: ECLIPSE' creada con 4 jugadores
