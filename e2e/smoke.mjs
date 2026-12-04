@@ -79,6 +79,19 @@ const openGuide = async () => {
 const composer = () => m.locator("div.safe-bottom", { has: m.locator("textarea") }).last();
 const card = (title) => m.locator("div.rounded.border", { has: m.locator("button", { hasText: title }) }).last();
 
+await step("Portada de la pantalla de entrada", async () => {
+  for (const [label, viewport] of [["movil", { width: 412, height: 915 }], ["ordenador", { width: 1366, height: 820 }]]) {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    await page.goto(WEB + "/");
+    await page.getByText("ECLIPSE", { exact: true }).waitFor();
+    await page.getByPlaceholder("XXX-0000").waitFor();
+    await page.waitForTimeout(2800);
+    await snap(page, `portada-${label}`);
+    await ctx.close();
+  }
+});
+
 await step("Abrir la guía desde el panel", async () => {
   await openGuide();
   await m.getByText("ACTO 1 · DESPERTAR").waitFor();
@@ -484,6 +497,32 @@ await step("Retratos: BIO del jugador y ficha del máster", async () => {
   const ok2 = await m.waitForFunction(() => ["ENGINEER", "MEDIC", "SECURITY", "SCIENTIST"].every((c) => [...document.images].some((i) => i.src.includes(`/retratos/${c}.webp`) && i.complete && i.naturalWidth > 0)), null, { timeout: 10000 }).then(() => true).catch(() => false);
   assert(ok2, "faltan retratos en TRIPULACIÓN");
   await snap(m, "tripulacion-retratos");
+});
+
+await step("Dos másteres a la vez: el narrador entra sin echar al técnico y se escriben", async () => {
+  const back = m.getByRole("button", { name: "← PANEL" });
+  if (await back.count()) await back.first().click();
+  const narr = await login(browser, "ECLIPSE-MASTER", { width: 412, height: 915 }, "narrador");
+  const ov = await overview();
+  assert(Array.isArray(ov.players), "el técnico ha perdido la sesión al entrar el narrador");
+  const chatOf = (page) => page.locator('[data-role="master-chat"]');
+  await m.getByRole("button", { name: "Canal de másteres" }).first().click();
+  await chatOf(m).getByRole("button", { name: "TÉCNICO", exact: true }).click();
+  await chatOf(m).getByRole("button", { name: "← VOLVER" }).click();
+  const n = narr.page;
+  await n.getByRole("button", { name: "Canal de másteres" }).first().click();
+  await chatOf(n).getByRole("button", { name: "NARRADOR", exact: true }).click();
+  await chatOf(n).getByRole("button", { name: "Necesito dos minutos más" }).click();
+  await m.getByText("NARRADOR: Necesito dos minutos más").waitFor({ timeout: 10000 });
+  await snap(m, "aviso-nota-master");
+  await m.getByRole("button", { name: "Canal de másteres" }).first().click();
+  await chatOf(m).getByText("Necesito dos minutos más").waitFor();
+  await chatOf(m).getByLabel("Nota para el otro máster").fill("Vale, sigo con la cocina");
+  await chatOf(m).getByRole("button", { name: "ENVIAR" }).click();
+  await chatOf(n).getByText("Vale, sigo con la cocina").waitFor({ timeout: 10000 });
+  await snap(n, "canal-masteres");
+  await chatOf(m).getByRole("button", { name: "← VOLVER" }).click();
+  await narr.ctx.close();
 });
 
 await step("El terminal del jugador sigue en pie", async () => {
